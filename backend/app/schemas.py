@@ -284,3 +284,21 @@ class DefectRead(BaseModel):
 
 class DefectUpdate(BaseModel):
     state: Literal["open", "resolved"]
+
+
+class SettingsUpdate(BaseModel):
+    provider: Literal["mock", "ollama", "openai-compatible"] = "mock"
+    model: str = Field(min_length=1, max_length=160)
+    base_url: str | None = Field(default=None, max_length=2048)
+    timeout_seconds: float = Field(default=30, gt=0, le=120)
+
+
+class SettingsRead(SettingsUpdate):
+    updated_at: datetime
+
+
+class ProviderCheckRead(BaseModel):
+    available: bool
+    provider: str
+    model: str
+    message: str

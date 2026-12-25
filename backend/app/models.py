@@ -152,3 +152,14 @@ class Defect(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
     project: Mapped[Project] = relationship(back_populates="defects")
+
+
+class ApplicationSetting(Base):
+    __tablename__ = "application_settings"
+
+    id: Mapped[int] = mapped_column(primary_key=True, default=1)
+    provider: Mapped[str] = mapped_column(String(32), nullable=False, default="mock")
+    model: Mapped[str] = mapped_column(String(160), nullable=False, default="probe-mock")
+    base_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    timeout_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=30)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)

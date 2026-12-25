@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import models  # noqa: F401 - register models before create_all
 from app.api.projects import router as projects_router
 from app.api.reports import router as reports_router
+from app.api.settings import router as settings_router
 from app.api.defects import router as defects_router
 from app.api.specifications import router as specifications_router
 from app.api.test_runs import router as test_runs_router
@@ -44,3 +45,4 @@ app.include_router(tests_router)
 app.include_router(test_runs_router)
 app.include_router(defects_router)
 app.include_router(reports_router)
+app.include_router(settings_router)
