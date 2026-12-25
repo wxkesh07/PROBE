@@ -7,10 +7,42 @@ from sqlalchemy.orm import Session
 from app.db import get_session
 from app.models import ApiTestCase, Endpoint, Project, utc_now
 from app.schemas import TestApproval, TestCaseCreate, TestCaseRead, TestCaseUpdate
+from app.agents.test_planner import plan_test_cases
+from app.api.settings import _record
+from app.providers import ProviderError, create_provider
 
 router = APIRouter(tags=["tests"])
 MUTATING_METHODS = {"POST", "PUT", "PATCH", "DELETE"}
 DEMO_TOKEN = "probe-demo-token"
+
+
+@router.post("/api/endpoints/{endpoint_id}/generate-tests", response_model=list[TestCaseRead], status_code=status.HTTP_201_CREATED)
+async def generate_endpoint_tests(endpoint_id: int, session: Session = Depends(get_session)) -> list[ApiTestCase]:
+    endpoint = session.get(Endpoint, endpoint_id)
+    if endpoint is None:
+        raise HTTPException(status_code=404, detail="Endpoint not found")
+    settings = _record(session)
+    provider = create_provider(settings.provider, settings.model, settings.base_url, settings.timeout_seconds)
+    contract = {key: getattr(endpoint, key) for key in ("method", "path", "summary", "description", "parameters", "request_body", "responses", "security")}
+    try:
+        proposals, _latency = await plan_test_cases(provider, contract)
+    except ProviderError as exc:
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
+    existing = set(session.scalars(select(ApiTestCase.name).where(ApiTestCase.endpoint_id == endpoint_id)))
+    rows: list[ApiTestCase] = []
+    seen: set[tuple[str, str]] = set()
+    for proposal in proposals:
+        key = (proposal.name.casefold(), proposal.method)
+        if key in seen or proposal.name in existing:
+            continue
+        seen.add(key)
+        payload = proposal.model_copy(update={"requires_approval": True})
+        rows.append(_case_from_input(endpoint.project_id, payload, endpoint.id))
+    session.add_all(rows)
+    session.commit()
+    for row in rows:
+        session.refresh(row)
+    return rows
 
 
 def _case_from_input(project_id: int, payload: TestCaseCreate, endpoint_id: int | None = None) -> ApiTestCase:
