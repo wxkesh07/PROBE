@@ -101,6 +101,24 @@ def test_import_specification_persists_and_lists_latest_endpoints(client: TestCl
     assert client.get(f"/api/endpoints/{endpoints.json()[0]['id']}").json()["method"] == "GET"
 
 
+@pytest.mark.parametrize(("source_name", "expected"), [
+    (r"C:\\specs\\api.yaml", "api.yaml"),
+    ("/tmp/specs/api.yaml", "api.yaml"),
+    ("api.yaml", "api.yaml"),
+    (r"C:/specs\\api.yaml", "api.yaml"),
+    ("", None),
+    ("../../..", None),
+    (r"..\\..\\unsafe name?.yaml", "unsafe name_.yaml"),
+    ("api\x00.yaml", "api_.yaml"),
+])
+def test_import_normalizes_source_filename(client: TestClient, source_name: str, expected: str | None) -> None:
+    project = client.post("/api/projects", json={"name": "Filename target"}).json()
+    content = '{"openapi":"3.0.0","info":{"title":"API","version":"1"},"paths":{}}'
+    result = client.post("/api/specifications/import", json={"project_id": project["id"], "content": content, "source_name": source_name})
+    assert result.status_code == 201
+    assert result.json()["source_name"] == expected
+
+
 def test_import_rejects_invalid_specification_and_missing_project(client: TestClient) -> None:
     invalid = client.post("/api/specifications/import", json={"project_id": 1, "content": "not a spec"})
     assert invalid.status_code == 404

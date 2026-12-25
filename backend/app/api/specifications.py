@@ -1,5 +1,5 @@
 """Specification import and extracted endpoint routes."""
-from pathlib import PurePath
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
@@ -11,6 +11,19 @@ from app.parsers.openapi import SpecificationError, parse_specification
 from app.schemas import EndpointRead, SpecificationImport, SpecificationImportRead
 
 router = APIRouter(tags=["specifications"])
+
+
+def _safe_source_name(source_name: str | None) -> str | None:
+    """Keep only a safe final filename across POSIX and Windows separators."""
+    if source_name is None or not source_name.strip():
+        return None
+    normalized = source_name.strip().replace("\\", "/")
+    name = normalized.rsplit("/", 1)[-1]
+    if name in {"", ".", ".."}:
+        return None
+    name = re.sub(r"[\x00-\x1f\x7f]", "_", name)
+    name = re.sub(r"[^A-Za-z0-9._ -]", "_", name).strip(" .")
+    return name or None
 
 
 @router.post("/api/specifications/import", response_model=SpecificationImportRead, status_code=status.HTTP_201_CREATED)
@@ -28,7 +41,7 @@ def import_specification(payload: SpecificationImport, session: Session = Depend
         title=parsed.title,
         api_version=parsed.version,
         spec_format=parsed.format,
-        source_name=PurePath(payload.source_name).name if payload.source_name else None,
+        source_name=_safe_source_name(payload.source_name),
         raw_content=payload.content,
     )
     session.add(specification)
