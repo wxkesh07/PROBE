@@ -302,3 +302,22 @@ class ProviderCheckRead(BaseModel):
     provider: str
     model: str
     message: str
+
+
+class EndpointDocumentationContent(BaseModel):
+    purpose: str = Field(min_length=1, max_length=4000)
+    parameters: list[dict[str, Any]] = Field(default_factory=list)
+    request_example: Any = None
+    response_examples: dict[str, Any] = Field(default_factory=dict)
+    authentication: str = Field(min_length=1, max_length=2000)
+    error_conditions: list[str] = Field(default_factory=list)
+    usage_notes: list[str] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+
+
+class EndpointDocumentationRead(BaseModel):
+    id: int
+    endpoint_id: int
+    content: EndpointDocumentationContent
+    created_at: datetime
+    updated_at: datetime

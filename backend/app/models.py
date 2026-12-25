@@ -163,3 +163,13 @@ class ApplicationSetting(Base):
     base_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     timeout_seconds: Mapped[float] = mapped_column(Float, nullable=False, default=30)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
+
+
+class EndpointDocumentation(Base):
+    __tablename__ = "endpoint_documentation"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    endpoint_id: Mapped[int] = mapped_column(ForeignKey("endpoints.id", ondelete="CASCADE"), unique=True, index=True, nullable=False)
+    content: Mapped[dict] = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)

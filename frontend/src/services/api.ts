@@ -33,6 +33,8 @@ export const api = {
   runTests: (projectId: number, testCaseIds: number[]) => request<TestRun>('/api/test-runs', { method: 'POST', body: JSON.stringify({ project_id: projectId, test_case_ids: testCaseIds }) }),
   listRuns: (projectId: number) => request<TestRunSummary[]>(`/api/projects/${projectId}/test-runs`),
   getRun: (runId: number) => request<TestRun>(`/api/test-runs/${runId}`),
+  getEndpointDocumentation: (endpointId: number) => request<{ id: number; endpoint_id: number; content: Record<string, unknown>; created_at: string; updated_at: string }>(`/api/endpoints/${endpointId}/documentation`),
+  generateEndpointDocumentation: (endpointId: number) => request<{ id: number; endpoint_id: number; content: Record<string, unknown>; created_at: string; updated_at: string }>(`/api/endpoints/${endpointId}/documentation`, { method: 'POST' }),
   listDefects: (projectId: number, filters?: { severity?: string; state?: string; confirmed?: boolean }) => {
     const params = new URLSearchParams()
     if (filters?.severity) params.set('severity', filters.severity)
