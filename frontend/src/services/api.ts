@@ -36,6 +36,8 @@ export const api = {
   getEndpointDocumentation: (endpointId: number) => request<{ id: number; endpoint_id: number; content: Record<string, unknown>; created_at: string; updated_at: string }>(`/api/endpoints/${endpointId}/documentation`),
   generateEndpointDocumentation: (endpointId: number) => request<{ id: number; endpoint_id: number; content: Record<string, unknown>; created_at: string; updated_at: string }>(`/api/endpoints/${endpointId}/documentation`, { method: 'POST' }),
   generateEndpointTests: (endpointId: number) => request<TestCase[]>(`/api/endpoints/${endpointId}/generate-tests`, { method: 'POST' }),
+  startAgentSession: (projectId: number) => request<AgentSession>(`/api/agent/projects/${projectId}/sessions`, { method: 'POST' }),
+  getAgentSession: (sessionId: number) => request<AgentSession>(`/api/agent/sessions/${sessionId}`),
   listDefects: (projectId: number, filters?: { severity?: string; state?: string; confirmed?: boolean }) => {
     const params = new URLSearchParams()
     if (filters?.severity) params.set('severity', filters.severity)
@@ -56,4 +58,15 @@ export const api = {
     const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] ?? `probe-report.${format}`
     return { blob: await response.blob(), filename }
   },
+}
+
+export type AgentSession = {
+  id: number
+  project_id: number
+  state: string
+  status: string
+  error: string | null
+  created_at: string
+  updated_at: string
+  logs: Array<{ id: number; state: string; status: string; summary: string; duration_ms: number | null; created_at: string }>
 }

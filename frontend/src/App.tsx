@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
-import { Activity, ArrowUpRight, Boxes, Braces, Bug, CircleHelp, Command, FileCode2, FolderKanban, Plus, Search, Settings2, ShieldCheck, Trash2, Upload, X, BarChart3, LayoutDashboard } from 'lucide-react'
+import { Activity, ArrowUpRight, Boxes, Braces, Bug, CircleHelp, Command, FileCode2, FolderKanban, Plus, Search, Settings2, ShieldCheck, Trash2, Upload, X, BarChart3, LayoutDashboard, Bot } from 'lucide-react'
 import { api } from './services/api'
 import DefectReportsScreen from './screens/DefectReportsScreen'
 import TestRunnerScreen from './screens/TestRunnerScreen'
 import ReportsScreen from './screens/ReportsScreen'
 import DashboardScreen from './screens/DashboardScreen'
 import EndpointDocumentationPanel from './components/EndpointDocumentationPanel'
+import AgentWorkspaceScreen from './screens/AgentWorkspaceScreen'
 import type { Defect, Endpoint, Project, ProjectInput, SpecificationImport, TestCase, TestRun } from './types'
 
 const blankProject: ProjectInput = { name: '', description: '', base_url: '' }
@@ -33,7 +34,7 @@ export default function App() {
   const [defectStateFilter, setDefectStateFilter] = useState<'all' | 'open' | 'resolved'>('open')
   const [defectSeverityFilter, setDefectSeverityFilter] = useState<'all' | 'critical' | 'high' | 'medium' | 'low'>('all')
   const [defectConfidenceFilter, setDefectConfidenceFilter] = useState<'all' | 'confirmed' | 'suspected'>('all')
-  const [view, setView] = useState<'dashboard' | 'projects' | 'runner' | 'defects' | 'reports'>('dashboard')
+  const [view, setView] = useState<'dashboard' | 'projects' | 'runner' | 'defects' | 'reports' | 'agent'>('dashboard')
   const previousView = useRef(view)
   const [focusEvidence, setFocusEvidence] = useState<{ runId: number; resultId: number } | null>(null)
 
@@ -213,6 +214,7 @@ export default function App() {
         <nav className="nav-list">
           <button className={`nav-item ${view === 'dashboard' ? 'active' : ''}`} onClick={() => setView('dashboard')}><LayoutDashboard size={16} />Dashboard</button>
           <button className={`nav-item ${view === 'projects' ? 'active' : ''}`} onClick={() => setView('projects')}><FolderKanban size={16} />Projects<span className="nav-count">{projects.length}</span></button>
+          <button className={`nav-item ${view === 'agent' ? 'active' : ''}`} onClick={() => setView('agent')}><Bot size={16} />AI Workspace</button>
           <a className="nav-item disabled" href="#endpoints" aria-disabled="true"><Boxes size={16} />API Explorer</a>
           <button className={`nav-item ${view === 'runner' ? 'active' : ''}`} onClick={() => setView('runner')}><Activity size={16} />Test Runner</button>
           <button className={`nav-item ${view === 'defects' ? 'active' : ''}`} onClick={() => setView('defects')}><Bug size={16} />Defect Reports</button>
@@ -224,9 +226,9 @@ export default function App() {
       </aside>
 
       <main className="main-content">
-        <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><span className="crumb-divider">/</span><strong>{view === 'dashboard' ? 'Dashboard' : view === 'runner' ? 'Test Runner' : view === 'defects' ? 'Defect Reports' : view === 'reports' ? 'Reports' : 'Projects'}</strong></div><div className="topbar-right"><div className={`connection ${apiOnline ? 'online' : 'offline'}`}><span className="status-dot" />{apiOnline ? 'API connected' : 'API offline'}</div><button className="icon-button" title="Refresh projects" onClick={() => void load()}><Activity size={16} /></button></div></header>
+        <header className="topbar"><div className="breadcrumbs"><span>Workspace</span><span className="crumb-divider">/</span><strong>{view === 'dashboard' ? 'Dashboard' : view === 'runner' ? 'Test Runner' : view === 'defects' ? 'Defect Reports' : view === 'reports' ? 'Reports' : view === 'agent' ? 'AI Workspace' : 'Projects'}</strong></div><div className="topbar-right"><div className={`connection ${apiOnline ? 'online' : 'offline'}`}><span className="status-dot" />{apiOnline ? 'API connected' : 'API offline'}</div><button className="icon-button" title="Refresh projects" onClick={() => void load()}><Activity size={16} /></button></div></header>
         <div className="page-wrap">
-          {view === 'dashboard' ? <DashboardScreen projects={projects} refreshKey={dashboardRefreshKey} onRefresh={refreshDashboard} onOpenRunner={project => { setSelectedProject(project); setFocusEvidence(null); setView('runner') }} onOpenDefects={filters => { setDefectStateFilter(filters.state ?? 'all'); setDefectSeverityFilter(filters.severity ?? 'all'); setDefectConfidenceFilter(filters.confirmation ?? 'all'); setView('defects') }} onCreateProject={openCreate} /> : view === 'runner' ? <TestRunnerScreen projects={projects} initialProjectId={selectedProject?.id} focusRunId={focusEvidence?.runId} focusResultId={focusEvidence?.resultId} onProjectChange={handleScreenProjectChange} onRunComplete={refreshDashboard} /> : view === 'defects' ? <DefectReportsScreen projects={projects} initialProjectId={selectedProject?.id} initialState={defectStateFilter} initialSeverity={defectSeverityFilter} initialConfirmation={defectConfidenceFilter} onProjectChange={handleScreenProjectChange} onOpenEvidence={openDefectEvidence} onDefectUpdate={refreshDashboard} onFilterChange={refreshDashboard} /> : view === 'reports' ? <ReportsScreen projects={projects} initialProjectId={selectedProject?.id} onProjectChange={handleScreenProjectChange} /> : <>
+          {view === 'dashboard' ? <DashboardScreen projects={projects} refreshKey={dashboardRefreshKey} onRefresh={refreshDashboard} onOpenRunner={project => { setSelectedProject(project); setFocusEvidence(null); setView('runner') }} onOpenDefects={filters => { setDefectStateFilter(filters.state ?? 'all'); setDefectSeverityFilter(filters.severity ?? 'all'); setDefectConfidenceFilter(filters.confirmation ?? 'all'); setView('defects') }} onCreateProject={openCreate} /> : view === 'agent' ? <AgentWorkspaceScreen projects={projects} initialProjectId={selectedProject?.id} onProjectChange={handleScreenProjectChange} onOpenRunner={project => { setSelectedProject(project); setView('runner') }} /> : view === 'runner' ? <TestRunnerScreen projects={projects} initialProjectId={selectedProject?.id} focusRunId={focusEvidence?.runId} focusResultId={focusEvidence?.resultId} onProjectChange={handleScreenProjectChange} onRunComplete={refreshDashboard} /> : view === 'defects' ? <DefectReportsScreen projects={projects} initialProjectId={selectedProject?.id} initialState={defectStateFilter} initialSeverity={defectSeverityFilter} initialConfirmation={defectConfidenceFilter} onProjectChange={handleScreenProjectChange} onOpenEvidence={openDefectEvidence} onDefectUpdate={refreshDashboard} onFilterChange={refreshDashboard} /> : view === 'reports' ? <ReportsScreen projects={projects} initialProjectId={selectedProject?.id} onProjectChange={handleScreenProjectChange} /> : <>
           <section className="page-heading"><div><div className="eyebrow">WORKSPACE OVERVIEW</div><h1>Projects</h1><p>Manage your API specifications and testing workspaces.</p></div><button className="primary-button" onClick={openCreate}><Plus size={16} />New project</button></section>
           {error && <div className="error-banner" role="alert"><span>{error}</span><button className="text-button" onClick={() => void load()}>Retry</button></div>}
           <section className="stats-grid" aria-label="Project summary"><div className="stat-card"><div className="stat-top"><span>Total projects</span><FolderKanban size={16} /></div><strong>{loading ? '—' : projects.length}</strong><small>In this workspace</small></div><div className="stat-card"><div className="stat-top"><span>Endpoints analyzed</span><Braces size={16} /></div><strong>—</strong><small>Import a spec to begin</small></div><div className="stat-card"><div className="stat-top"><span>Tests executed</span><Activity size={16} /></div><strong>—</strong><small>No runs recorded yet</small></div><div className="stat-card"><div className="stat-top"><span>Service status</span><ShieldCheck size={16} /></div><strong className={`service-value ${apiOnline ? 'good' : 'bad'}`}>{apiOnline ? 'Ready' : 'Offline'}</strong><small>{apiOnline ? 'Backend responding' : 'Start the backend API'}</small></div></section>
